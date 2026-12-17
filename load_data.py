@@ -1,9 +1,11 @@
+import os
 import json
 import pandas as pd
-from sqlalchemy import create_engine,text
+from sqlalchemy import create_engine, text
 from sqlalchemy.dialects.postgresql import JSONB
 
-engine = create_engine("postgresql+psycopg2://postgres:1234@localhost:5432/steam_rec")
+DB_HOST = os.getenv("POSTGRES_HOST", "localhost")
+engine = create_engine(f"postgresql+psycopg2://postgres:1234@{DB_HOST}:5432/steam_rec")
 with engine.begin() as conn:
     conn.execute(text("TRUNCATE TABLE recommendations, reviews, game_jsonb, users, game CASCADE;"))
 

@@ -1,3 +1,4 @@
+import os
 import time
 import numpy as np
 import pandas as pd
@@ -9,7 +10,8 @@ from sklearn.neighbors import NearestNeighbors
 from sklearn.preprocessing import MinMaxScaler
 
 st.set_page_config(page_title="Steam Oyun Öneri Sistemi", layout="wide")
-engine = create_engine("postgresql+psycopg2://postgres:1234@localhost:5432/steam_rec")
+DB_HOST = os.getenv("POSTGRES_HOST", "localhost")
+engine = create_engine(f"postgresql+psycopg2://postgres:1234@{DB_HOST}:5432/steam_rec")
 
 
 @st.cache_resource

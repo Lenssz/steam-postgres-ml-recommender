@@ -1,3 +1,4 @@
+import os
 import joblib
 import pandas as pd
 from sqlalchemy import create_engine, text
@@ -6,7 +7,8 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 
 # 1. PostgreSQL'e bağlan ve veriyi SQL ile çek (DB -> ML)
-engine = create_engine("postgresql+psycopg2://postgres:1234@localhost:5432/steam_rec")
+DB_HOST = os.getenv("POSTGRES_HOST", "localhost")
+engine = create_engine(f"postgresql+psycopg2://postgres:1234@{DB_HOST}:5432/steam_rec")
 df = pd.read_sql("""
     SELECT r.user_id, r.app_id, r.hours, r.is_recommended,
            g.positive_ratio, g.user_reviews, g.price_final
