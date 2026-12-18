@@ -36,14 +36,14 @@ Bu çalışma kapsamında şu teknik sorulara uygulamalı yanıt aranmıştır:
 
 ## 2. Sistem Mimarisi
 
-Uygulama, **tek makine (lokal)** üzerinde ancak bileşenleri birbirinden yalıtılmış **konteynerize ve katmanlı bir mimari** ile geliştirilmiştir. Veritabanı ve yönetim arayüzü Docker konteynerlerinde, veri yükleme, makine öğrenmesi ve kullanıcı arayüzü ise Python 3.12 sanal ortamında (`.venv`) çalışmaktadır.
+Uygulama, **tek makine (lokal)** üzerinde ancak tüm temel bileşenleri **Docker konteynerlerinde izole edilmiş** katmanlı bir mimari ile geliştirilmiştir. Veritabanı (`steam_db`), yönetim paneli (`pgadmin`) ve Streamlit web uygulaması (`steam_app`, özel `Dockerfile` ile derlenen Python 3.12 imajı) `docker-compose.yml` üzerinden birlikte çalışabilmektedir.
 
 ### 2.1. Sistem Bileşenleri ve Protokoller
-- **İstemci Katmanı (Web Tarayıcı):** Kullanıcı, Streamlit arayüzüne **HTTP (`localhost:8501`)** üzerinden, veritabanı yönetim arayüzü pgAdmin 4'e ise **HTTP (`localhost:5050`)** üzerinden erişir.
-- **Uygulama ve Önbellek (Cache) Katmanı (`app.py` — Streamlit):** Kullanıcı etkileşimini yönetir. `@st.cache_resource` dekoratörü ile uygulama içi bellek önbelleği (in-memory cache) sağlayarak Hibrit kNN modelinin her kullanıcı tıklamasında yeniden kurulmasını önler.
+- **İstemci Katmanı (Web Tarayıcı):** Kullanıcı, Docker'da çalışan Streamlit arayüzüne **HTTP (`localhost:8501`)** üzerinden, veritabanı yönetim arayüzü pgAdmin 4'e ise **HTTP (`localhost:5050`)** üzerinden erişir.
+- **Uygulama ve Önbellek (Cache) Katmanı (`app.py` — Docker `steam_app` / Streamlit):** `Dockerfile` (`FROM python:3.12-slim`) ile paketlenmiştir. `@st.cache_resource` dekoratörü ile uygulama içi bellek önbelleği sağlayarak Hibrit kNN modelinin her kullanıcı tıklamasında yeniden kurulmasını önler.
 - **Makine Öğrenmesi Katmanı (`train_model.py` & `app.py` — Scikit-learn / SciPy):** Random Forest beğeni tahmin modeli (`model.joblib`) ve Hibrit kNN benzer oyun öneri modelini çalıştırır.
-- **Veritabanı Erişim Katmanı (SQLAlchemy + psycopg2):** Python uygulamaları ile PostgreSQL arasında **TCP/IP tabanlı PostgreSQL Wire Protocol (`localhost:5432`)** üzerinden SQL sorguları ve toplu yazma işlemleri yürütür.
-- **Veritabanı Katmanı (Docker — PostgreSQL 16 & pgAdmin 4):** `steam_db` konteyneri ilişkisel ve JSONB verilerini kalıcı olarak saklar; `pgadmin-odevl` konteyneri `host.docker.internal:5432` üzerinden görsel yönetim ve `EXPLAIN ANALYZE` analizi sağlar.
+- **Veritabanı Erişim Katmanı (SQLAlchemy + psycopg2):** `POSTGRES_HOST` ortam değişkenini kullanarak Docker içinde `postgres` / `host.docker.internal`, lokalde ise `localhost` adresinden **TCP/IP tabanlı PostgreSQL Wire Protocol (port `5432`)** ile veritabanına bağlanır.
+- **Veritabanı Katmanı (Docker — PostgreSQL 16 & pgAdmin 4):** `steam_db` konteyneri ilişkisel ve JSONB verilerini kalıcı volume üzerinde saklar; pgAdmin 4 konteyneri görsel yönetim ve `EXPLAIN ANALYZE` analizi sağlar.
 
 ### 2.2. Mimari Diyagram
 
@@ -210,43 +210,26 @@ Aynı veri tabanı üzerinde ilişkisel `game` tablosu ile doküman tabanlı `ga
 
 ### 5.2. Adım Adım Kurulum Kılavuzu
 
-1. **Projeyi klonlayın ve sanal ortamı oluşturun:**
+1. **Projeyi klonlayın ve tüm servisleri Docker Compose ile başlatın:**
    ```bash
-   git clone <GITHUB_DEPO_LINKI>
-   cd VeritabanıProje
-   python3 -m venv .venv
-   source .venv/bin/activate
+   git clone https://github.com/Lenssz/steam-postgres-ml-recommender.git
+   cd steam-postgres-ml-recommender
+   docker compose up -d --build
+   ```
+   *(Bu komut PostgreSQL 16, pgAdmin 4 ve `Dockerfile` üzerinden derlenen `steam_app` Streamlit konteynerini başlatır; `docs/schema.sql` dosyası veritabanına otomatik uygulanır.)*
+
+2. **Kaggle veri setini indirin ve PostgreSQL'e aktarın:**
+   Kaggle'dan *Game Recommendations on Steam* veri setini (`games.csv`, `users.csv`, `recommendations.csv`, `games_metadata.json`) proje içindeki `data/` klasörüne çıkarın, ardından Python sanal ortamında veri yükleme ve model eğitimini çalıştırın:
+   ```bash
+   python3 -m venv .venv && source .venv/bin/activate
    pip install -r requirements.txt
-   ```
-
-2. **PostgreSQL 16 ve pgAdmin 4 konteynerlerini Docker ile başlatın:**
-   ```bash
-   docker run --name steam_db -e POSTGRES_DB=steam_rec -e POSTGRES_PASSWORD=1234 -p 5432:5432 -d postgres:16
-   docker run --name steam_pgadmin -e PGADMIN_DEFAULT_EMAIL=admin@admin.com -e PGADMIN_DEFAULT_PASSWORD=1234 -p 5050:80 -d dpage/pgadmin4
-   ```
-
-3. **Veritabanı tablolarını ve indeksleri oluşturun:**
-   `docs/schema.sql` dosyasını pgAdmin (`http://localhost:5050`) Query Tool üzerinden veya `docker exec` ile çalıştırın:
-   ```bash
-   docker exec -i steam_db psql -U postgres -d steam_rec < docs/schema.sql
-   ```
-
-4. **Kaggle veri setini indirin ve PostgreSQL'e aktarın:**
-   Kaggle'dan *Game Recommendations on Steam* veri setini (`games.csv`, `users.csv`, `recommendations.csv`, `games_metadata.json`) proje içindeki `data/` klasörüne çıkarın ve bir defalık yükleyiciyi çalıştırın:
-   ```bash
    python load_data.py
-   ```
-
-5. **Makine öğrenmesi modelini eğitin ve tahminleri PostgreSQL'e kaydedin:**
-   ```bash
    python train_model.py
    ```
 
-6. **Streamlit web arayüzünü başlatın:**
-   ```bash
-   streamlit run app.py
-   ```
-   Tarayıcıda **`http://localhost:8501`** adresinden uygulamaya erişebilirsiniz.
+3. **Arayüze ve pgAdmin'e erişin:**
+   - **Streamlit Web Arayüzü (Docker `steam_app`):** `http://localhost:8501`
+   - **pgAdmin 4 (Docker):** `http://localhost:5050`
 
 ---
 
