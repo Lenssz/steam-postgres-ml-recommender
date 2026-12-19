@@ -261,3 +261,12 @@ Bu çalışmada PostgreSQL 16 ile Scikit-learn tabanlı makine öğrenmesi model
 - Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J., Passos, A., Cournapeau, D., Brucher, M., Perrot, M., & Duchesnay, É. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research*, 12, 2825–2830.
 - PostgreSQL Global Development Group. (2025). *PostgreSQL 16 documentation: JSON types and GIN indexes*. https://www.postgresql.org/docs/16/
 - Streamlit Inc. (2025). *Streamlit documentation*. https://docs.streamlit.io/
+
+---
+
+## 8. Proje Bağlantıları ve Teslim Ekleri
+
+- **GitHub Deposu:** https://github.com/Lenssz/steam-postgres-ml-recommender
+- **Medium Yazısı:** https://medium.com/@ahmetselimcelik3/postgresql-ve-makine-%C3%B6%C4%9Frenmesini-birle%C5%9Ftirmek-steam-oyun-%C3%B6neri-sistemi-nas%C4%B1l-kurulur-62dfb00c618d
+- **Çalışan Demo Videosu (YouTube):** https://youtu.be/rpXPZ8IvD5c
+- **Mimari ve Veritabanı Diyagram Dosyaları:** `docs/sistem_mimarisi.png`, `docs/er_diyagrami.png`

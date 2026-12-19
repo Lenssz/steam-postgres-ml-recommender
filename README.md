@@ -52,3 +52,8 @@ python train_model.py
 - **PostgreSQL 16 (Docker `steam_db`):** `localhost:5432` (DB: `steam_rec`, User: `postgres`, Pass: `1234`)
 
 *(Not: Tüm Python scriptleri `POSTGRES_HOST` ortam değişkenini destekler; Docker içinde `postgres` / `host.docker.internal`, lokalde varsayılan olarak `localhost` adresine bağlanır.)*
+
+## Proje Bağlantıları
+- **Medium Yazısı:** https://medium.com/@ahmetselimcelik3/postgresql-ve-makine-%C3%B6%C4%9Frenmesini-birle%C5%9Ftirmek-steam-oyun-%C3%B6neri-sistemi-nas%C4%B1l-kurulur-62dfb00c618d
+- **Çalışan Demo Videosu (YouTube):** https://youtu.be/rpXPZ8IvD5c
+- **Mimari ve ER Diyagramları:** `docs/sistem_mimarisi.png`, `docs/er_diyagrami.png`
